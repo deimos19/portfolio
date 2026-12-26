@@ -1019,8 +1019,6 @@ export default function SplashScreen({ onEnterChoice, onRevealStart, onComplete 
         }}
       />
 
-      <SignalStatusHeader />
-
       {phase !== 'gate' && (
         <>
           <BootStatusLog visible={!exiting} />
@@ -1040,6 +1038,7 @@ export default function SplashScreen({ onEnterChoice, onRevealStart, onComplete 
 
       {phase === 'gate' && (
         <>
+          <SignalStatusHeader />
           <div
             style={{
               position: 'absolute',
