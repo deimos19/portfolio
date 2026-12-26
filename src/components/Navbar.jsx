@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
-import { Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
+import { Check, Download, Menu, Moon, Sun, X } from 'lucide-react';
 import { NAV_LINKS, SOCIAL_LINKS } from '../data/portfolioData';
 import { useTheme } from '../context/ThemeContext';
 import ScrambleText from './ScrambleText';
 import GlitchText from './GlitchText';
+
+const NAV_PILL_BTN_CLASS =
+  'h-7 px-2.5 rounded-md border border-black/15 dark:border-white/20 bg-white/45 dark:bg-white/[0.07] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:border-black/40 dark:hover:border-white/40 flex items-center gap-1.5 font-mono-ui text-[11px] text-[#0b0b0d]/85 dark:text-white/85 hover:text-[#0b0b0d] dark:hover:text-white transition-all duration-200 cursor-pointer';
 
 const FREQUENCY_READOUT = {
   home: 'rx 1420.406 mhz · home',
@@ -11,6 +14,29 @@ const FREQUENCY_READOUT = {
   about: 'rx 1665.402 mhz · about',
   contact: 'rx 1720.530 mhz · contact',
 };
+
+function DownloadCvButton() {
+  const [downloaded, setDownloaded] = useState(false);
+
+  const handleClick = () => {
+    setDownloaded(true);
+    setTimeout(() => setDownloaded(false), 2400);
+  };
+
+  return (
+    <a
+      href="/Deva-CV.pdf"
+      download="Deva-CV.pdf"
+      onClick={handleClick}
+      title="Download CV"
+      aria-label="Download CV"
+      className={NAV_PILL_BTN_CLASS}
+    >
+      {downloaded ? <Check className="w-3 h-3" /> : <Download className="w-3 h-3" />}
+      <span className="hidden sm:inline">{downloaded ? 'cv saved' : 'download cv'}</span>
+    </a>
+  );
+}
 
 function ThemeToggleButton({ onRequestLightMode }) {
   const { theme, toggleTheme } = useTheme();
@@ -30,7 +56,7 @@ function ThemeToggleButton({ onRequestLightMode }) {
       onClick={handleClick}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="h-7 px-2.5 rounded-md border border-black/15 dark:border-white/20 bg-white/45 dark:bg-white/[0.07] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:border-black/40 dark:hover:border-white/40 flex items-center gap-1.5 font-mono-ui text-[11px] text-[#0b0b0d]/85 dark:text-white/85 hover:text-[#0b0b0d] dark:hover:text-white transition-all duration-200 cursor-pointer"
+      className={NAV_PILL_BTN_CLASS}
     >
       {isDark ? <Sun className="w-3 h-3" /> : <Moon className="w-3 h-3" />}
       <span className="hidden sm:inline">{isDark ? 'light' : 'dark'}</span>
@@ -45,7 +71,6 @@ export default function Navbar({
   showProgress = false,
   sectionProgress = 0,
   onSelectSection,
-  onReplaySplash,
   onRequestLightMode,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -159,37 +184,13 @@ export default function Navbar({
               })}
             </nav>
 
-            {onReplaySplash && (
-              <button
-                type="button"
-                onClick={onReplaySplash}
-                title="Replay cosmic transmission splash"
-                aria-label="Replay splash screen"
-                className="h-7 px-2.5 rounded-md border border-black/15 dark:border-white/20 bg-white/45 dark:bg-white/[0.07] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:border-black/40 dark:hover:border-white/40 flex items-center gap-1.5 font-mono-ui text-[11px] text-[#0b0b0d]/85 dark:text-white/85 hover:text-[#0b0b0d] dark:hover:text-white transition-all duration-200 cursor-pointer"
-              >
-                <Sparkles className="w-3 h-3" />
-                <span className="hidden sm:inline">intro</span>
-              </button>
-            )}
-
+            <DownloadCvButton />
             <ThemeToggleButton onRequestLightMode={onRequestLightMode} />
           </div>
 
           {/* Mobile Controls */}
           <div className="md:hidden flex items-center gap-2">
-            {onReplaySplash && (
-              <button
-                type="button"
-                onClick={onReplaySplash}
-                title="Replay cosmic transmission splash"
-                aria-label="Replay splash screen"
-                className="h-7 px-2.5 rounded-md border border-black/15 dark:border-white/20 bg-white/45 dark:bg-white/[0.07] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:border-black/40 dark:hover:border-white/40 flex items-center gap-1.5 font-mono-ui text-[11px] text-[#0b0b0d]/85 dark:text-white/85 hover:text-[#0b0b0d] dark:hover:text-white transition-all duration-200 cursor-pointer"
-              >
-                <Sparkles className="w-3 h-3" />
-                <span className="hidden sm:inline">intro</span>
-              </button>
-            )}
-
+            <DownloadCvButton />
             <ThemeToggleButton onRequestLightMode={onRequestLightMode} />
             <button
               type="button"

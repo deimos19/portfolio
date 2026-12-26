@@ -19,7 +19,6 @@ const ALL_SECTIONS = ['home', 'projects', 'about', 'contact'];
 function PortfolioShell() {
   const { setTheme } = useTheme();
   const [splashState, setSplashState] = useState('active'); // 'active' | 'revealing' | 'done'
-  const [splashKey, setSplashKey] = useState(0);
   const [orbitalAlertOpen, setOrbitalAlertOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const [expandedSections, setExpandedSections] = useState({
@@ -47,13 +46,6 @@ function PortfolioShell() {
 
   const handleSplashComplete = useCallback(() => {
     setSplashState('done');
-  }, []);
-
-  const handleReplaySplash = useCallback(() => {
-    setActiveSection('home');
-    setExpandedSections({ home: false, about: false, contact: false });
-    setSplashKey((k) => k + 1);
-    setSplashState('active');
   }, []);
 
   const handleRequestLightMode = useCallback(() => {
@@ -313,7 +305,6 @@ function PortfolioShell() {
       {/* Cosmic Dust Transmission Splash Screen */}
       {splashState !== 'done' && (
         <SplashScreen
-          key={splashKey}
           onEnterChoice={handleEnterChoice}
           onRevealStart={handleRevealStart}
           onComplete={handleSplashComplete}
@@ -333,7 +324,6 @@ function PortfolioShell() {
           showProgress={showProgress}
           sectionProgress={sectionProgress}
           onSelectSection={navigateTo}
-          onReplaySplash={handleReplaySplash}
           onRequestLightMode={handleRequestLightMode}
         />
       </div>
