@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 
 const CATEGORIES = ['All', 'SaaS & Web Apps', 'E-Commerce', 'Brand & D2C'];
 
-export default function Projects() {
+export default function Projects({ onCardProgress }) {
   const { theme } = useTheme();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [frontIndex, setFrontIndex] = useState(0);
@@ -21,6 +21,13 @@ export default function Projects() {
 
   const safeIndex = Math.min(frontIndex, Math.max(0, filteredProjects.length - 1));
   const spotlightProject = filteredProjects[safeIndex] ?? filteredProjects[0];
+
+  React.useEffect(() => {
+    onCardProgress?.({
+      index: safeIndex,
+      total: Math.max(1, filteredProjects.length),
+    });
+  }, [safeIndex, filteredProjects.length, onCardProgress]);
 
   const handleCategoryChange = (category) => {
     setSelectedCategory(category);

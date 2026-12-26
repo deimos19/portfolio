@@ -41,6 +41,8 @@ function ThemeToggleButton({ onRequestLightMode }) {
 export default function Navbar({
   activeSection = 'home',
   introReady = true,
+  isScrolled = false,
+  sectionProgress = 0.5,
   onSelectSection,
   onReplaySplash,
   onRequestLightMode,
@@ -54,7 +56,13 @@ export default function Navbar({
   };
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 py-5 sm:py-7 pointer-events-none">
+    <header
+      className={`fixed top-0 inset-x-0 z-50 py-5 sm:py-6 pointer-events-none transition-all duration-300 ${
+        isScrolled
+          ? 'bg-[#f3f3f5]/78 dark:bg-[#050507]/72 backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.45)]'
+          : 'bg-transparent'
+      }`}
+    >
       <div className="w-full mx-auto px-6 sm:px-9 lg:px-12 pointer-events-auto">
         <div className="flex items-start justify-between">
           {/* Top-Left Telemetry Block matching template */}
@@ -218,6 +226,17 @@ export default function Navbar({
             })}
           </div>
         )}
+      </div>
+
+      {/* Full-width bottom progress line for the active section */}
+      <div
+        aria-hidden="true"
+        className="absolute bottom-0 inset-x-0 h-[1.5px] bg-black/[0.08] dark:bg-white/[0.08] overflow-hidden"
+      >
+        <div
+          className="h-full bg-[#0b0b0d]/85 dark:bg-[#e0eaff]/90 dark:shadow-[0_0_8px_rgba(224,234,255,0.55)] transition-[width] duration-300 ease-out"
+          style={{ width: `${Math.round(Math.max(0, Math.min(1, sectionProgress)) * 100)}%` }}
+        />
       </div>
     </header>
   );

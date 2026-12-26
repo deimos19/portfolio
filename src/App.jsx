@@ -30,6 +30,10 @@ function PortfolioShell() {
   const [direction, setDirection] = useState(1);
   const [transitionPhase, setTransitionPhase] = useState('idle');
   const [soundOn, setSoundOn] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [scrollRatio, setScrollRatio] = useState(0);
+  const [hasOverflow, setHasOverflow] = useState(false);
+  const [projectProgress, setProjectProgress] = useState({ index: 0, total: 4 });
 
   const wheelLockRef = useRef(0);
   const introReady = splashState !== 'active';
@@ -129,6 +133,53 @@ function PortfolioShell() {
     setActiveSection(nextId);
     if (soundOn) transmissionAudio.playTunePing(nextId);
   }, [activeSection, setSectionExpanded, soundOn]);
+
+  // Track active section scroll position for navbar blur + per-section progress bar
+  useEffect(() => {
+    if (!introReady) return undefined;
+
+    const measureSectionScroll = () => {
+      const el = document.getElementById(activeSection);
+      if (!el) {
+        setIsScrolled(false);
+        setScrollRatio(0);
+        setHasOverflow(false);
+        return;
+      }
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      const overflows = maxScroll > 8;
+      setHasOverflow(overflows);
+      setIsScrolled(el.scrollTop > 6);
+      setScrollRatio(overflows ? Math.min(1, Math.max(0, el.scrollTop / maxScroll)) : 0);
+    };
+
+    measureSectionScroll();
+    const rafCheck = requestAnimationFrame(measureSectionScroll);
+
+    const onScrollCapture = (e) => {
+      if (e.target && e.target.id === activeSection) {
+        measureSectionScroll();
+      }
+    };
+
+    window.addEventListener('scroll', onScrollCapture, true);
+    window.addEventListener('resize', measureSectionScroll);
+    return () => {
+      cancelAnimationFrame(rafCheck);
+      window.removeEventListener('scroll', onScrollCapture, true);
+      window.removeEventListener('resize', measureSectionScroll);
+    };
+  }, [introReady, activeSection, expandedSections, transitionPhase]);
+
+  const sectionProgress = (() => {
+    if (activeSection === 'projects') {
+      const cardRatio = (projectProgress.index + 1) / Math.max(1, projectProgress.total);
+      return hasOverflow ? Math.max(cardRatio * 0.4, scrollRatio) : cardRatio;
+    }
+    const isExp = Boolean(expandedSections[activeSection]);
+    if (!isExp) return 0.5;
+    return hasOverflow ? 0.5 + 0.5 * scrollRatio : 1;
+  })();
 
   useEffect(() => {
     if (!introReady) return undefined;
@@ -264,6 +315,8 @@ function PortfolioShell() {
         <Navbar
           activeSection={activeSection}
           introReady={introReady}
+          isScrolled={isScrolled}
+          sectionProgress={sectionProgress}
           onSelectSection={navigateTo}
           onReplaySplash={handleReplaySplash}
           onRequestLightMode={handleRequestLightMode}
@@ -291,7 +344,9 @@ function PortfolioShell() {
           onPhaseChange={setTransitionPhase}
         >
           {(key) => {
-            if (key === 'projects') return <Projects />;
+            if (key === 'projects') {
+              return <Projects onCardProgress={setProjectProgress} />;
+            }
             if (key === 'about') {
               return (
                 <About
