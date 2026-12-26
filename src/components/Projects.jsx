@@ -32,14 +32,14 @@ export default function Projects() {
       id="projects"
       className="relative w-full h-full bg-transparent overflow-y-auto lg:overflow-hidden flex flex-col justify-start lg:justify-center"
     >
-      <div className="max-w-[1380px] w-full mx-auto px-6 sm:px-10 lg:px-16 pt-22 sm:pt-24 pb-24 sm:pb-20">
+      <div className="max-w-[1380px] w-full mx-auto px-6 sm:px-10 lg:px-16 pt-28 sm:pt-32 pb-28 lg:py-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
           {/* Left Column: Watermark, Eyebrow, Active Website Analysis & Controls (matching Contact container) */}
           {spotlightProject && (
             <div className="lg:col-span-5 relative order-2 lg:order-1">
               <span
                 aria-hidden="true"
-                className="pointer-events-none select-none font-display text-[15vw] sm:text-[96px] lg:text-[124px] leading-none text-watermark-gradient absolute -top-9 -left-2"
+                className="pointer-events-none select-none font-display text-[15vw] sm:text-[96px] lg:text-[124px] leading-none text-watermark-gradient absolute -top-6 sm:-top-9 -left-2"
               >
                 WORKS
               </span>

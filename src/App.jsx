@@ -146,40 +146,92 @@ function PortfolioShell() {
       }
     };
 
+    const handleVerticalTravel = (dir) => {
+      const now = Date.now();
+      if (now - wheelLockRef.current < 1050) return;
+
+      const sectionEl = document.getElementById(activeSection);
+      const isScrollable = sectionEl && sectionEl.scrollHeight > sectionEl.clientHeight + 8;
+
+      if (dir > 0) {
+        if (activeSection in expandedSections && !expandedSections[activeSection]) {
+          wheelLockRef.current = now;
+          setSectionExpanded(activeSection, true);
+          if (soundOn) transmissionAudio.playTunePing(activeSection);
+          return;
+        }
+        if (
+          isScrollable &&
+          sectionEl.scrollTop + sectionEl.clientHeight < sectionEl.scrollHeight - 8
+        ) {
+          return;
+        }
+        wheelLockRef.current = now;
+        handleNext();
+      } else {
+        if (isScrollable && sectionEl.scrollTop > 8) {
+          return;
+        }
+        if (activeSection in expandedSections && expandedSections[activeSection]) {
+          wheelLockRef.current = now;
+          setSectionExpanded(activeSection, false);
+          if (soundOn) transmissionAudio.playTunePing(activeSection);
+          return;
+        }
+        wheelLockRef.current = now;
+        handlePrev();
+      }
+    };
+
     const onWheel = (e) => {
       const tag = e.target?.tagName;
       if (tag === 'TEXTAREA' || tag === 'INPUT') return;
       if (e.target?.closest?.('[role="dialog"]')) return;
       if (Math.abs(e.deltaY) < 24) return;
+      handleVerticalTravel(e.deltaY > 0 ? 1 : -1);
+    };
 
-      const now = Date.now();
-      if (now - wheelLockRef.current < 1200) return;
-      wheelLockRef.current = now;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchIgnored = false;
 
-      if (activeSection in expandedSections) {
-        const isExpanded = expandedSections[activeSection];
-        if (e.deltaY > 0 && !isExpanded) {
-          setSectionExpanded(activeSection, true);
-          if (soundOn) transmissionAudio.playTunePing(activeSection);
-          return;
-        }
-        if (e.deltaY < 0 && isExpanded) {
-          setSectionExpanded(activeSection, false);
-          if (soundOn) transmissionAudio.playTunePing(activeSection);
-          return;
-        }
+    const onTouchStart = (e) => {
+      const target = e.target;
+      if (
+        target?.closest?.('[role="dialog"]') ||
+        target?.closest?.('.card-swap-container') ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.tagName === 'INPUT'
+      ) {
+        touchIgnored = true;
+        return;
       }
+      touchIgnored = false;
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+    };
 
-      if (window.innerWidth < 1024) return;
-      if (e.deltaY > 0) handleNext();
-      else handlePrev();
+    const onTouchEnd = (e) => {
+      if (touchIgnored) return;
+      const t = e.changedTouches[0];
+      if (!t) return;
+      const dx = touchStartX - t.clientX;
+      const dy = touchStartY - t.clientY;
+      if (Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx) * 1.25) {
+        handleVerticalTravel(dy > 0 ? 1 : -1);
+      }
     };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchend', onTouchEnd);
     };
   }, [
     introReady,
