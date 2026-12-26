@@ -30,7 +30,7 @@ function ThemeToggleButton({ onRequestLightMode }) {
       onClick={handleClick}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="h-7 px-2.5 rounded-md border border-black/15 dark:border-white/15 bg-white/50 dark:bg-white/[0.03] hover:border-black/40 dark:hover:border-white/40 flex items-center gap-1.5 font-mono-ui text-[11px] text-[#0b0b0d]/80 dark:text-white/80 hover:text-[#0b0b0d] dark:hover:text-white transition-all duration-200 cursor-pointer"
+      className="h-7 px-2.5 rounded-md border border-black/15 dark:border-white/20 bg-white/45 dark:bg-white/[0.07] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:border-black/40 dark:hover:border-white/40 flex items-center gap-1.5 font-mono-ui text-[11px] text-[#0b0b0d]/85 dark:text-white/85 hover:text-[#0b0b0d] dark:hover:text-white transition-all duration-200 cursor-pointer"
     >
       {isDark ? <Sun className="w-3 h-3" /> : <Moon className="w-3 h-3" />}
       <span className="hidden sm:inline">{isDark ? 'light' : 'dark'}</span>
@@ -42,7 +42,8 @@ export default function Navbar({
   activeSection = 'home',
   introReady = true,
   isScrolled = false,
-  sectionProgress = 0.5,
+  showProgress = false,
+  sectionProgress = 0,
   onSelectSection,
   onReplaySplash,
   onRequestLightMode,
@@ -58,9 +59,7 @@ export default function Navbar({
   return (
     <header
       className={`fixed top-0 inset-x-0 z-50 py-5 sm:py-6 pointer-events-none transition-all duration-300 ${
-        isScrolled
-          ? 'bg-[#f3f3f5]/78 dark:bg-[#050507]/72 backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.45)]'
-          : 'bg-transparent'
+        isScrolled ? 'nav-glass-scrolled' : 'bg-transparent'
       }`}
     >
       <div className="w-full mx-auto px-6 sm:px-9 lg:px-12 pointer-events-auto">
@@ -166,7 +165,7 @@ export default function Navbar({
                 onClick={onReplaySplash}
                 title="Replay cosmic transmission splash"
                 aria-label="Replay splash screen"
-                className="h-7 px-2.5 rounded-md border border-black/15 dark:border-white/15 bg-white/50 dark:bg-white/[0.03] hover:border-black/40 dark:hover:border-white/40 flex items-center gap-1.5 font-mono-ui text-[11px] text-[#0b0b0d]/80 dark:text-white/80 hover:text-[#0b0b0d] dark:hover:text-white transition-all duration-200 cursor-pointer"
+                className="h-7 px-2.5 rounded-md border border-black/15 dark:border-white/20 bg-white/45 dark:bg-white/[0.07] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:border-black/40 dark:hover:border-white/40 flex items-center gap-1.5 font-mono-ui text-[11px] text-[#0b0b0d]/85 dark:text-white/85 hover:text-[#0b0b0d] dark:hover:text-white transition-all duration-200 cursor-pointer"
               >
                 <Sparkles className="w-3 h-3" />
                 <span className="hidden sm:inline">intro</span>
@@ -184,7 +183,7 @@ export default function Navbar({
                 onClick={onReplaySplash}
                 title="Replay cosmic transmission splash"
                 aria-label="Replay splash screen"
-                className="h-7 px-2.5 rounded-md border border-black/15 dark:border-white/15 bg-white/50 dark:bg-white/[0.03] hover:border-black/40 dark:hover:border-white/40 flex items-center gap-1.5 font-mono-ui text-[11px] text-[#0b0b0d]/80 dark:text-white/80 hover:text-[#0b0b0d] dark:hover:text-white transition-all duration-200 cursor-pointer"
+                className="h-7 px-2.5 rounded-md border border-black/15 dark:border-white/20 bg-white/45 dark:bg-white/[0.07] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:border-black/40 dark:hover:border-white/40 flex items-center gap-1.5 font-mono-ui text-[11px] text-[#0b0b0d]/85 dark:text-white/85 hover:text-[#0b0b0d] dark:hover:text-white transition-all duration-200 cursor-pointer"
               >
                 <Sparkles className="w-3 h-3" />
                 <span className="hidden sm:inline">intro</span>
@@ -195,7 +194,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="w-7 h-7 rounded-md border border-black/15 dark:border-white/15 bg-white/50 dark:bg-white/[0.03] flex items-center justify-center text-[#0b0b0d]/90 dark:text-white/90 cursor-pointer"
+              className="w-7 h-7 rounded-md border border-black/15 dark:border-white/20 bg-white/45 dark:bg-white/[0.07] backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] hover:border-black/40 dark:hover:border-white/40 flex items-center justify-center text-[#0b0b0d]/90 dark:text-white/90 transition-all duration-200 cursor-pointer"
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             >
               {mobileOpen ? <X className="w-3.5 h-3.5" /> : <Menu className="w-3.5 h-3.5" />}
@@ -205,7 +204,7 @@ export default function Navbar({
 
         {/* Mobile Dropdown */}
         {mobileOpen && (
-          <div className="md:hidden mt-3 rounded-xl smoked-glass p-4 flex flex-col gap-3">
+          <div className="md:hidden mt-3 rounded-2xl nav-glass-menu p-3 flex flex-col gap-1.5">
             {NAV_LINKS.map((link) => {
               const isActive = activeSection === link.id;
               return (
@@ -213,10 +212,10 @@ export default function Navbar({
                   key={link.id}
                   href={link.href}
                   onClick={(e) => handleNavClick(e, link.id)}
-                  className={`flex items-center justify-between py-1.5 font-mono-ui text-xs border-b border-black/10 dark:border-white/10 last:border-none ${
+                  className={`flex items-center justify-between px-3 py-2 rounded-xl font-mono-ui text-xs transition-colors ${
                     isActive
-                      ? 'text-[#0b0b0d] dark:text-white font-semibold'
-                      : 'text-black/60 dark:text-white/60'
+                      ? 'bg-black/[0.06] dark:bg-white/[0.1] border border-black/10 dark:border-white/15 text-[#0b0b0d] dark:text-white font-semibold'
+                      : 'text-black/65 dark:text-white/65 hover:bg-black/[0.03] dark:hover:bg-white/[0.05] hover:text-[#0b0b0d] dark:hover:text-white'
                   }`}
                 >
                   <span>{link.id === 'projects' ? 'Works' : link.label}</span>
@@ -228,14 +227,18 @@ export default function Navbar({
         )}
       </div>
 
-      {/* Full-width bottom progress line for the active section */}
+      {/* Full-width bottom progress line shown once section is expanded and scrolled */}
       <div
         aria-hidden="true"
-        className="absolute bottom-0 inset-x-0 h-[1.5px] bg-black/[0.08] dark:bg-white/[0.08] overflow-hidden"
+        className={`absolute bottom-0 inset-x-0 h-[1.5px] bg-black/[0.08] dark:bg-white/[0.1] overflow-hidden transition-opacity duration-300 ${
+          showProgress ? 'opacity-100' : 'opacity-0'
+        }`}
       >
         <div
-          className="h-full bg-[#0b0b0d]/85 dark:bg-[#e0eaff]/90 dark:shadow-[0_0_8px_rgba(224,234,255,0.55)] transition-[width] duration-300 ease-out"
-          style={{ width: `${Math.round(Math.max(0, Math.min(1, sectionProgress)) * 100)}%` }}
+          className="h-full bg-[#0b0b0d]/85 dark:bg-[#e0eaff]/95 dark:shadow-[0_0_8px_rgba(224,234,255,0.6)] transition-[width] duration-300 ease-out"
+          style={{
+            width: `${showProgress ? Math.round(Math.max(0, Math.min(1, sectionProgress)) * 100) : 0}%`,
+          }}
         />
       </div>
     </header>

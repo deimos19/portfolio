@@ -149,12 +149,22 @@ function PortfolioShell() {
       const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
       const overflows = maxScroll > 8;
       setHasOverflow(overflows);
-      setIsScrolled(el.scrollTop > 6);
+      setIsScrolled(el.scrollTop > 2);
       setScrollRatio(overflows ? Math.min(1, Math.max(0, el.scrollTop / maxScroll)) : 0);
     };
 
     measureSectionScroll();
     const rafCheck = requestAnimationFrame(measureSectionScroll);
+
+    const observedEl = document.getElementById(activeSection);
+    let resizeObs;
+    if (observedEl && typeof ResizeObserver !== 'undefined') {
+      resizeObs = new ResizeObserver(measureSectionScroll);
+      resizeObs.observe(observedEl);
+      if (observedEl.firstElementChild) {
+        resizeObs.observe(observedEl.firstElementChild);
+      }
+    }
 
     const onScrollCapture = (e) => {
       if (e.target && e.target.id === activeSection) {
@@ -166,19 +176,40 @@ function PortfolioShell() {
     window.addEventListener('resize', measureSectionScroll);
     return () => {
       cancelAnimationFrame(rafCheck);
+      resizeObs?.disconnect();
       window.removeEventListener('scroll', onScrollCapture, true);
       window.removeEventListener('resize', measureSectionScroll);
     };
   }, [introReady, activeSection, expandedSections, transitionPhase]);
 
-  const sectionProgress = (() => {
+  const { showProgress, sectionProgress } = (() => {
     if (activeSection === 'projects') {
+      if (hasOverflow) {
+        return {
+          showProgress: isScrolled,
+          sectionProgress: isScrolled ? Math.max(0.03, scrollRatio) : 0,
+        };
+      }
       const cardRatio = (projectProgress.index + 1) / Math.max(1, projectProgress.total);
-      return hasOverflow ? Math.max(cardRatio * 0.4, scrollRatio) : cardRatio;
+      return {
+        showProgress: true,
+        sectionProgress: cardRatio,
+      };
     }
+
     const isExp = Boolean(expandedSections[activeSection]);
-    if (!isExp) return 0.5;
-    return hasOverflow ? 0.5 + 0.5 * scrollRatio : 1;
+    if (!isExp) {
+      return { showProgress: false, sectionProgress: 0 };
+    }
+
+    if (hasOverflow) {
+      return {
+        showProgress: isScrolled,
+        sectionProgress: isScrolled ? Math.max(0.03, scrollRatio) : 0,
+      };
+    }
+
+    return { showProgress: true, sectionProgress: 1 };
   })();
 
   useEffect(() => {
@@ -316,6 +347,7 @@ function PortfolioShell() {
           activeSection={activeSection}
           introReady={introReady}
           isScrolled={isScrolled}
+          showProgress={showProgress}
           sectionProgress={sectionProgress}
           onSelectSection={navigateTo}
           onReplaySplash={handleReplaySplash}
