@@ -1,7 +1,9 @@
 // ============================================================
-// TRANSMISSION AUDIO SYNTHESIZER (Web Audio API)
-// Deep cosmic hydrogen-line ambient drone + morph dust whooshes
+// TRANSMISSION AUDIO CONTROLLER
+// Intro music track (intro.mpeg) + Web Audio morph/UI SFX
 // ============================================================
+
+import introAudioUrl from '../assets/intro-audio/intro.mpeg';
 
 const SECTION_FREQS = {
   home: 142.04,
@@ -17,7 +19,19 @@ class TransmissionAudio {
     this.ambientGain = null;
     this.droneOsc = null;
     this.ambientNodes = [];
+    this.bgAudio = null;
     this.soundOn = false;
+  }
+
+  _ensureAudioElement() {
+    if (this.bgAudio) return this.bgAudio;
+    if (typeof Audio === 'undefined') return null;
+    const audio = new Audio(introAudioUrl);
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.volume = 0.55;
+    this.bgAudio = audio;
+    return audio;
   }
 
   _ensureContext() {
@@ -32,53 +46,37 @@ class TransmissionAudio {
   }
 
   async startWithSound(sectionId = 'home') {
-    if (!this._ensureContext()) return false;
-    if (this.ctx.state === 'suspended') {
+    const hasCtx = this._ensureContext();
+    if (hasCtx && this.ctx.state === 'suspended') {
       await this.ctx.resume().catch(() => {});
     }
     this.soundOn = true;
-    const now = this.ctx.currentTime;
-    this.masterGain.gain.cancelScheduledValues(now);
-    this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
-    this.masterGain.gain.linearRampToValueAtTime(0.42, now + 1.0);
-    this._startAmbient(sectionId);
-    this.playSignalBeep(880, 0.06);
-    this.playIntroPad();
+
+    if (hasCtx && this.masterGain) {
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
+      this.masterGain.gain.linearRampToValueAtTime(0.42, now + 0.8);
+      this.playSignalBeep(880, 0.06);
+    }
+
+    const bg = this._ensureAudioElement();
+    if (bg) {
+      bg.play().catch(() => {
+        if (hasCtx) this._startAmbient(sectionId);
+      });
+    } else if (hasCtx) {
+      this._startAmbient(sectionId);
+    }
+
     return true;
-  }
-
-  playIntroPad() {
-    if (!this.soundOn || !this.ctx || this.ctx.state !== 'running') return;
-    const now = this.ctx.currentTime;
-    // Warm cosmic ambient intro chord swell (D3, A3, E4, A4)
-    const notes = [146.83, 220.0, 329.63, 440.0];
-    notes.forEach((freq, i) => {
-      const osc = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-
-      osc.type = i % 2 === 0 ? 'sine' : 'triangle';
-      osc.frequency.setValueAtTime(freq, now + i * 0.14);
-
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(320, now + i * 0.14);
-      filter.frequency.exponentialRampToValueAtTime(1100, now + i * 0.14 + 1.6);
-      filter.frequency.exponentialRampToValueAtTime(360, now + i * 0.14 + 4.4);
-
-      gain.gain.setValueAtTime(0.0001, now + i * 0.14);
-      gain.gain.linearRampToValueAtTime(0.042 / (1 + i * 0.25), now + i * 0.14 + 1.1);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 4.6);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.masterGain);
-      osc.start(now + i * 0.14);
-      osc.stop(now + i * 0.14 + 4.7);
-    });
   }
 
   startSilent() {
     this.soundOn = false;
+    if (this.bgAudio) {
+      this.bgAudio.pause();
+    }
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.setTargetAtTime(0, now, 0.15);
