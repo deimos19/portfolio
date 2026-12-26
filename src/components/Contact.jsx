@@ -29,24 +29,16 @@ export default function Contact({ expanded = false, onExpand }) {
   return (
     <section
       id="contact"
-      className="relative w-full h-full bg-transparent overflow-y-auto lg:overflow-hidden flex flex-col"
+      className="relative w-full h-full bg-transparent overflow-y-auto lg:overflow-hidden flex flex-col justify-start lg:justify-center"
     >
-      <div
-        className={`max-w-[1380px] w-full mx-auto px-6 sm:px-10 lg:px-16 transition-all duration-500 ${
-          expanded
-            ? 'pt-28 sm:pt-32 pb-28 lg:my-auto lg:py-20'
-            : 'flex-1 flex flex-col justify-center pt-28 pb-36 lg:py-20'
-        }`}
-      >
-        <div
-          className={`grid grid-cols-1 lg:grid-cols-12 ${
-            expanded ? 'gap-8 sm:gap-10 lg:gap-16' : 'gap-0 lg:gap-16'
-          } items-center`}
-        >
-          {/* Left Column: Centered at first, slides left smoothly on desktop; stays above form on mobile */}
+      <div className="max-w-[1380px] w-full mx-auto px-6 sm:px-10 lg:px-16 pt-28 sm:pt-28 pb-28 lg:pt-24 lg:pb-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-16 items-center">
+          {/* Left Column: Centered on mobile (glides slightly up when expanded) & slides left on desktop */}
           <div
             className={`lg:col-span-5 relative transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              expanded ? 'lg:translate-x-0' : 'lg:translate-x-[78%]'
+              expanded
+                ? 'translate-y-0 lg:translate-x-0'
+                : 'translate-y-12 sm:translate-y-16 lg:translate-y-0 lg:translate-x-[78%]'
             }`}
           >
             <span
