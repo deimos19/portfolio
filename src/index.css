@@ -1,0 +1,179 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --bg-canvas: #f3f3f5;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --bg-canvas: #050507;
+  }
+
+  html {
+    background-color: var(--bg-canvas);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow: hidden;
+    background-color: var(--bg-canvas);
+  }
+}
+
+.font-display {
+  font-family: 'Archivo Black', 'Inter', sans-serif;
+}
+
+.font-mono-ui {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+}
+
+.text-watermark-gradient {
+  background: linear-gradient(
+    180deg,
+    rgba(11, 11, 14, 0.07) 0%,
+    rgba(11, 11, 14, 0.015) 75%,
+    rgba(11, 11, 14, 0) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dark .text-watermark-gradient {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(255, 255, 255, 0.025) 75%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Frosted glass card with subtle dusty sheen */
+.smoked-glass {
+  background:
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.035'/%3E%3C/svg%3E"),
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.6) 100%
+    );
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(11, 11, 14, 0.1);
+  box-shadow: 0 20px 50px rgba(11, 11, 14, 0.07);
+}
+
+.dark .smoked-glass {
+  background:
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.045'/%3E%3C/svg%3E"),
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.045) 0%,
+      rgba(255, 255, 255, 0.015) 60%,
+      rgba(0, 0, 0, 0.35) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.smoked-glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(244, 244, 247, 0.65) 100%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(11, 11, 14, 0.09);
+  box-shadow: 0 16px 40px rgba(11, 11, 14, 0.05);
+}
+
+.dark .smoked-glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(255, 255, 255, 0.015) 60%,
+    rgba(0, 0, 0, 0.25) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+    0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+/* Transmission signal glitch for bold hero words */
+@keyframes glitch-jitter-base {
+  0% { transform: translate(0, 0); opacity: 1; }
+  25% { transform: translate(-1px, 0) skewX(-3deg); opacity: 0.72; }
+  50% { transform: translate(1.5px, 0) skewX(2deg); opacity: 0.9; }
+  75% { transform: translate(-0.5px, 0); opacity: 0.8; }
+  100% { transform: translate(0, 0); opacity: 1; }
+}
+
+@keyframes glitch-slice-a {
+  0% { transform: translate(0, 0); clip-path: inset(8% 0 62% 0); }
+  35% { transform: translate(-3px, -0.5px); clip-path: inset(18% 0 48% 0); }
+  70% { transform: translate(2.5px, 0.5px); clip-path: inset(4% 0 68% 0); }
+  100% { transform: translate(0, 0); clip-path: inset(12% 0 60% 0); }
+}
+
+@keyframes glitch-slice-b {
+  0% { transform: translate(0, 0); clip-path: inset(58% 0 10% 0); }
+  35% { transform: translate(3px, 0.5px); clip-path: inset(50% 0 18% 0); }
+  70% { transform: translate(-2.5px, -0.5px); clip-path: inset(66% 0 6% 0); }
+  100% { transform: translate(0, 0); clip-path: inset(60% 0 12% 0); }
+}
+
+.glitch-base-active {
+  display: inline-block;
+  animation: glitch-jitter-base 240ms steps(2, end) both;
+}
+
+.glitch-slice {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.glitch-slice-top {
+  color: inherit;
+  text-shadow: -1.5px 0 rgba(11, 11, 14, 0.35);
+  animation: glitch-slice-a 240ms steps(2, end) both;
+}
+
+.dark .glitch-slice-top {
+  color: rgba(224, 234, 255, 0.95);
+  text-shadow: -1.5px 0 rgba(165, 195, 255, 0.65);
+}
+
+.glitch-slice-bottom {
+  color: inherit;
+  text-shadow: 1.5px 0 rgba(255, 255, 255, 0.6);
+  animation: glitch-slice-b 240ms steps(2, end) both;
+}
+
+@keyframes orbital-warning-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.2;
+    transform: scale(0.92);
+  }
+}
+
+.orbital-warning-blink {
+  animation: orbital-warning-pulse 0.85s ease-in-out infinite;
+}
