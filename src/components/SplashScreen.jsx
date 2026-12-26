@@ -12,6 +12,120 @@ import {
 } from '../utils/dustEngine';
 import { transmissionAudio } from '../utils/transmissionAudio';
 
+const SIGNAL_GLITCH_GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./<>|';
+const ACQUIRING_TEXT = 'acquiring signal...';
+const ACQUIRED_TEXT = 'signal acquired · 10.85° n · 76.27° e';
+
+function SignalStatusHeader() {
+  const [stage, setStage] = useState('acquiring'); // 'acquiring' | 'acquired'
+  const [typedLen, setTypedLen] = useState(0);
+  const [glitchSlice, setGlitchSlice] = useState('');
+  const [isGlitching, setIsGlitching] = useState(false);
+
+  useEffect(() => {
+    const prefersReduced =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (prefersReduced) {
+      setStage('acquired');
+      return undefined;
+    }
+
+    let cancelled = false;
+    const timers = [];
+
+    const makeGlitchString = (str) => {
+      const chars = Array.from(str);
+      for (let k = 0; k < Math.max(1, Math.floor(chars.length / 4)); k += 1) {
+        const idx = Math.floor(Math.random() * chars.length);
+        if (chars[idx] && chars[idx] !== ' ') {
+          chars[idx] =
+            SIGNAL_GLITCH_GLYPHS[Math.floor(Math.random() * SIGNAL_GLITCH_GLYPHS.length)];
+        }
+      }
+      return chars.join('');
+    };
+
+    const pulseGlitch = (baseStr, ms = 140) => {
+      if (cancelled || !baseStr) return;
+      setIsGlitching(true);
+      setGlitchSlice(makeGlitchString(baseStr));
+      timers.push(
+        setTimeout(() => {
+          if (!cancelled) setIsGlitching(false);
+        }, ms)
+      );
+    };
+
+    const typeChar = (idx) => {
+      if (cancelled) return;
+      if (idx <= ACQUIRING_TEXT.length) {
+        setTypedLen(idx);
+        if (idx > 2 && (idx % 4 === 0 || idx === ACQUIRING_TEXT.length)) {
+          pulseGlitch(ACQUIRING_TEXT.slice(0, idx), 130);
+        }
+        timers.push(setTimeout(() => typeChar(idx + 1), 58));
+      } else {
+        // Hold briefly with one last glitch burst before locking onto signal acquired
+        timers.push(
+          setTimeout(() => {
+            if (cancelled) return;
+            pulseGlitch(ACQUIRING_TEXT, 180);
+          }, 260)
+        );
+        timers.push(
+          setTimeout(() => {
+            if (cancelled) return;
+            setStage('acquired');
+          }, 580)
+        );
+      }
+    };
+
+    timers.push(setTimeout(() => typeChar(1), 120));
+
+    return () => {
+      cancelled = true;
+      timers.forEach((t) => clearTimeout(t));
+    };
+  }, []);
+
+  const currentAcquiring = ACQUIRING_TEXT.slice(0, typedLen);
+
+  return (
+    <div
+      className="font-mono-ui text-[10.5px] sm:text-[12.5px] tracking-[0.07em] whitespace-nowrap pointer-events-none select-none"
+      style={{
+        position: 'absolute',
+        top: 28,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        color: 'rgba(210, 214, 232, 0.78)',
+      }}
+    >
+      {stage === 'acquiring' ? (
+        <span className="relative inline-block">
+          <span className={isGlitching ? 'glitch-base-active' : ''}>
+            {currentAcquiring}
+            <span className="opacity-75">_</span>
+          </span>
+          {isGlitching && glitchSlice && (
+            <>
+              <span aria-hidden="true" className="glitch-slice glitch-slice-top">
+                {glitchSlice}
+              </span>
+              <span aria-hidden="true" className="glitch-slice glitch-slice-bottom">
+                {glitchSlice}
+              </span>
+            </>
+          )}
+        </span>
+      ) : (
+        <ScrambleText text={ACQUIRED_TEXT} duration={700} flicker={true} />
+      )}
+    </div>
+  );
+}
+
 // Single cosmic dust particle color matching DustBackground homepage particles
 const PARTICLE_RGB = '224, 234, 255';
 
@@ -905,40 +1019,23 @@ export default function SplashScreen({ onEnterChoice, onRevealStart, onComplete 
         }}
       />
 
-      <BootStatusLog visible={!exiting} />
-
-      <TransmissionLog
-        visible={!exiting}
-        phase={phase}
-        onNext={handleControlNext}
-        onPrev={handleControlPrev}
-        onSkip={triggerReveal}
-        onHoverChange={(hovering) => {
-          stateRef.current.isHoveringInteractive = hovering;
-        }}
-      />
+      <SignalStatusHeader />
 
       {phase !== 'gate' && (
-        <div
-          className="font-mono-ui"
-          style={{
-            position: 'absolute',
-            top: 28,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            fontSize: '12.5px',
-            letterSpacing: '0.07em',
-            color: 'rgba(210, 214, 232, 0.78)',
-            whiteSpace: 'nowrap',
-            pointerEvents: 'none',
-          }}
-        >
-          <ScrambleText
-            text="signal acquired · 10.85° n · 76.27° e"
-            duration={700}
-            flicker={true}
+        <>
+          <BootStatusLog visible={!exiting} />
+
+          <TransmissionLog
+            visible={!exiting}
+            phase={phase}
+            onNext={handleControlNext}
+            onPrev={handleControlPrev}
+            onSkip={triggerReveal}
+            onHoverChange={(hovering) => {
+              stateRef.current.isHoveringInteractive = hovering;
+            }}
           />
-        </div>
+        </>
       )}
 
       {phase === 'gate' && (
