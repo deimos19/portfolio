@@ -33,7 +33,6 @@ function PortfolioShell() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [scrollRatio, setScrollRatio] = useState(0);
   const [hasOverflow, setHasOverflow] = useState(false);
-  const [projectProgress, setProjectProgress] = useState({ index: 0, total: 4 });
 
   const wheelLockRef = useRef(0);
   const introReady = splashState !== 'active';
@@ -183,33 +182,17 @@ function PortfolioShell() {
   }, [introReady, activeSection, expandedSections, transitionPhase]);
 
   const { showProgress, sectionProgress } = (() => {
-    if (activeSection === 'projects') {
-      if (hasOverflow) {
-        return {
-          showProgress: isScrolled,
-          sectionProgress: isScrolled ? Math.max(0.03, scrollRatio) : 0,
-        };
-      }
-      const cardRatio = (projectProgress.index + 1) / Math.max(1, projectProgress.total);
-      return {
-        showProgress: true,
-        sectionProgress: cardRatio,
-      };
-    }
-
-    const isExp = Boolean(expandedSections[activeSection]);
-    if (!isExp) {
+    const isExpandable = activeSection in expandedSections;
+    if (isExpandable && !expandedSections[activeSection]) {
       return { showProgress: false, sectionProgress: 0 };
     }
-
-    if (hasOverflow) {
-      return {
-        showProgress: isScrolled,
-        sectionProgress: isScrolled ? Math.max(0.03, scrollRatio) : 0,
-      };
+    if (!hasOverflow || !isScrolled) {
+      return { showProgress: false, sectionProgress: 0 };
     }
-
-    return { showProgress: true, sectionProgress: 1 };
+    return {
+      showProgress: true,
+      sectionProgress: Math.max(0.03, scrollRatio),
+    };
   })();
 
   useEffect(() => {
@@ -377,7 +360,7 @@ function PortfolioShell() {
         >
           {(key) => {
             if (key === 'projects') {
-              return <Projects onCardProgress={setProjectProgress} />;
+              return <Projects />;
             }
             if (key === 'about') {
               return (
