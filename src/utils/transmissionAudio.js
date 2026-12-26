@@ -1,9 +1,11 @@
 // ============================================================
 // TRANSMISSION AUDIO CONTROLLER
-// Intro music track (intro.mpeg) + Web Audio morph/UI SFX
+// Intro music track (intro.mpeg) for splash only, then
+// website ambient track (web-audio.mpeg) + Web Audio UI SFX
 // ============================================================
 
 import introAudioUrl from '../assets/intro-audio/intro.mpeg';
+import webAudioUrl from '../assets/intro-audio/web-audio.mpeg';
 
 const SECTION_FREQS = {
   home: 142.04,
@@ -12,6 +14,9 @@ const SECTION_FREQS = {
   contact: 172.05,
 };
 
+const INTRO_TARGET_VOLUME = 0.55;
+const WEB_TARGET_VOLUME = 0.45;
+
 class TransmissionAudio {
   constructor() {
     this.ctx = null;
@@ -19,19 +24,79 @@ class TransmissionAudio {
     this.ambientGain = null;
     this.droneOsc = null;
     this.ambientNodes = [];
-    this.bgAudio = null;
+    this.introAudio = null;
+    this.webAudio = null;
+    this.stage = 'intro'; // 'intro' | 'web'
     this.soundOn = false;
   }
 
-  _ensureAudioElement() {
-    if (this.bgAudio) return this.bgAudio;
+  _ensureTrack(propName, url) {
+    if (this[propName]) return this[propName];
     if (typeof Audio === 'undefined') return null;
-    const audio = new Audio(introAudioUrl);
+    const audio = new Audio(url);
     audio.loop = true;
     audio.preload = 'auto';
-    audio.volume = 0.55;
-    this.bgAudio = audio;
+    audio.volume = 0;
+    audio._fadeTimer = null;
+    this[propName] = audio;
     return audio;
+  }
+
+  _clearFade(audio) {
+    if (audio && audio._fadeTimer) {
+      clearInterval(audio._fadeTimer);
+      audio._fadeTimer = null;
+    }
+  }
+
+  _fadeAudio(audio, targetVol, durationMs = 700, onComplete) {
+    if (!audio) {
+      onComplete?.();
+      return;
+    }
+    this._clearFade(audio);
+    const startVol = typeof audio.volume === 'number' ? audio.volume : targetVol;
+    const steps = Math.max(1, Math.round(durationMs / 30));
+    let step = 0;
+    audio._fadeTimer = setInterval(() => {
+      step += 1;
+      const ratio = Math.min(1, step / steps);
+      try {
+        audio.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * ratio));
+      } catch {
+        // Ignore on platforms where Audio.volume is read-only
+      }
+      if (ratio >= 1) {
+        this._clearFade(audio);
+        onComplete?.();
+      }
+    }, 30);
+  }
+
+  _playTrack(propName, url, targetVol, sectionId, fadeMs = 600) {
+    const audio = this._ensureTrack(propName, url);
+    if (!audio) {
+      if (this.ctx) this._startAmbient(sectionId);
+      return;
+    }
+    this._clearFade(audio);
+    try {
+      audio.volume = 0.02;
+    } catch {
+      // Ignore read-only volume
+    }
+    audio
+      .play()
+      .then(() => {
+        if (!this.soundOn || (propName === 'introAudio' && this.stage !== 'intro')) {
+          audio.pause();
+          return;
+        }
+        this._fadeAudio(audio, targetVol, fadeMs);
+      })
+      .catch(() => {
+        if (this.ctx) this._startAmbient(sectionId);
+      });
   }
 
   _ensureContext() {
@@ -60,23 +125,43 @@ class TransmissionAudio {
       this.playSignalBeep(880, 0.06);
     }
 
-    const bg = this._ensureAudioElement();
-    if (bg) {
-      bg.play().catch(() => {
-        if (hasCtx) this._startAmbient(sectionId);
-      });
-    } else if (hasCtx) {
-      this._startAmbient(sectionId);
+    if (this.stage === 'web') {
+      this._playTrack('webAudio', webAudioUrl, WEB_TARGET_VOLUME, sectionId, 650);
+    } else {
+      this._playTrack('introAudio', introAudioUrl, INTRO_TARGET_VOLUME, sectionId, 550);
     }
 
     return true;
   }
 
+  transitionToWebAudio(sectionId = 'home') {
+    if (this.stage === 'web') return;
+    this.stage = 'web';
+
+    if (this.introAudio) {
+      const intro = this.introAudio;
+      this._fadeAudio(intro, 0, 750, () => {
+        intro.pause();
+        try {
+          intro.currentTime = 0;
+        } catch {
+          // Ignore seek errors on unloaded media
+        }
+      });
+    }
+
+    if (this.soundOn) {
+      this._playTrack('webAudio', webAudioUrl, WEB_TARGET_VOLUME, sectionId, 900);
+    }
+  }
+
   startSilent() {
     this.soundOn = false;
-    if (this.bgAudio) {
-      this.bgAudio.pause();
-    }
+    [this.introAudio, this.webAudio].forEach((audio) => {
+      if (!audio) return;
+      this._clearFade(audio);
+      audio.pause();
+    });
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.setTargetAtTime(0, now, 0.15);

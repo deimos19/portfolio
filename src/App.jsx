@@ -42,11 +42,13 @@ function PortfolioShell() {
 
   const handleRevealStart = useCallback(() => {
     setSplashState('revealing');
-  }, []);
+    transmissionAudio.transitionToWebAudio(activeSection);
+  }, [activeSection]);
 
   const handleSplashComplete = useCallback(() => {
     setSplashState('done');
-  }, []);
+    transmissionAudio.transitionToWebAudio(activeSection);
+  }, [activeSection]);
 
   const handleRequestLightMode = useCallback(() => {
     setOrbitalAlertOpen(true);
