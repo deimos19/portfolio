@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Headphones } from 'lucide-react';
 import ScrambleText from './ScrambleText';
 import BootStatusLog from './BootStatusLog';
+import TransmissionLog from './TransmissionLog';
 import {
   sampleTextTargets,
   fluidCurl,
@@ -58,6 +59,7 @@ export default function SplashScreen({ onEnterChoice, onRevealStart, onComplete 
 
   const stateRef = useRef({
     phase: 'gate',
+    stepIndex: -1,
     morphStart: 0,
     morphDuration: 1800,
     choreography: 'entryCoalesce',
@@ -207,6 +209,33 @@ export default function SplashScreen({ onEnterChoice, onRevealStart, onComplete 
     );
   }, [onComplete, onRevealStart]);
 
+  const runSequenceStep = useCallback(
+    (idx) => {
+      const s = stateRef.current;
+      s.timers.forEach((t) => clearTimeout(t));
+      s.timers = [];
+
+      if (s.phase !== 'sequence') return;
+      if (idx >= SEQUENCE_STEPS.length) {
+        triggerReveal();
+        return;
+      }
+      if (idx < 0) idx = 0;
+
+      s.stepIndex = idx;
+      const step = SEQUENCE_STEPS[idx];
+      const target = buildTargetsForStep(step.lines, step.sizeScale, false);
+      transitionToTargets(target, step.choreography, step.morphMs);
+      transmissionAudio.playMorphWhoosh(idx === 0 ? 1.15 : 0.95);
+
+      const timer = setTimeout(() => {
+        runSequenceStep(idx + 1);
+      }, step.morphMs + step.holdMs);
+      s.timers.push(timer);
+    },
+    [buildTargetsForStep, transitionToTargets, triggerReveal]
+  );
+
   const startSequence = useCallback(
     async (withSound) => {
       if (withSound) {
@@ -229,35 +258,52 @@ export default function SplashScreen({ onEnterChoice, onRevealStart, onComplete 
       if (s.phase !== 'gate') return;
       s.phase = 'sequence';
       setPhase('sequence');
-
-      const runStep = (idx) => {
-        if (stateRef.current.phase !== 'sequence') return;
-        if (idx >= SEQUENCE_STEPS.length) {
-          triggerReveal();
-          return;
-        }
-        const step = SEQUENCE_STEPS[idx];
-        const target = buildTargetsForStep(step.lines, step.sizeScale, false);
-        transitionToTargets(target, step.choreography, step.morphMs);
-        transmissionAudio.playMorphWhoosh(idx === 0 ? 1.15 : 0.95);
-
-        const timer = setTimeout(() => {
-          runStep(idx + 1);
-        }, step.morphMs + step.holdMs);
-        stateRef.current.timers.push(timer);
-      };
-
-      runStep(0);
+      runSequenceStep(0);
     },
-    [
-      buildTargetsForStep,
-      onComplete,
-      onEnterChoice,
-      onRevealStart,
-      transitionToTargets,
-      triggerReveal,
-    ]
+    [onComplete, onEnterChoice, onRevealStart, runSequenceStep]
   );
+
+  const handleControlNext = useCallback(() => {
+    const s = stateRef.current;
+    if (s.phase === 'gate') {
+      startSequence(false);
+    } else if (s.phase === 'sequence') {
+      runSequenceStep(s.stepIndex + 1);
+    }
+  }, [runSequenceStep, startSequence]);
+
+  const handleControlPrev = useCallback(() => {
+    const s = stateRef.current;
+    if (s.phase === 'sequence') {
+      if (s.stepIndex > 0) {
+        runSequenceStep(s.stepIndex - 1);
+      } else {
+        // Return smoothly to logo gate if tuned backward from first step
+        s.timers.forEach((t) => clearTimeout(t));
+        s.timers = [];
+        s.phase = 'gate';
+        s.stepIndex = -1;
+        setPhase('gate');
+        const logo = buildTargetsForStep(['imdeva'], 1.0, true);
+        transitionToTargets(logo, 'galacticArc', 1400);
+      }
+    }
+  }, [buildTargetsForStep, runSequenceStep, transitionToTargets]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (stateRef.current.phase === 'revealing' || stateRef.current.phase === 'done') return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        handleControlNext();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handleControlPrev();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleControlNext, handleControlPrev]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -861,6 +907,17 @@ export default function SplashScreen({ onEnterChoice, onRevealStart, onComplete 
 
       <BootStatusLog visible={!exiting} />
 
+      <TransmissionLog
+        visible={!exiting}
+        phase={phase}
+        onNext={handleControlNext}
+        onPrev={handleControlPrev}
+        onSkip={triggerReveal}
+        onHoverChange={(hovering) => {
+          stateRef.current.isHoveringInteractive = hovering;
+        }}
+      />
+
       {phase !== 'gate' && (
         <div
           className="font-mono-ui"
@@ -1010,37 +1067,6 @@ export default function SplashScreen({ onEnterChoice, onRevealStart, onComplete 
             />
           </div>
         </>
-      )}
-
-      {phase === 'sequence' && (
-        <button
-          type="button"
-          onClick={triggerReveal}
-          onMouseEnter={(e) => {
-            stateRef.current.isHoveringInteractive = true;
-            e.currentTarget.style.color = '#ffffff';
-          }}
-          onMouseLeave={(e) => {
-            stateRef.current.isHoveringInteractive = false;
-            e.currentTarget.style.color = 'rgba(175, 180, 200, 0.65)';
-          }}
-          className="font-mono-ui"
-          style={{
-            position: 'absolute',
-            bottom: 28,
-            right: 32,
-            background: 'none',
-            border: 'none',
-            fontSize: '12.5px',
-            letterSpacing: '0.08em',
-            color: 'rgba(175, 180, 200, 0.65)',
-            cursor: 'none',
-            padding: '6px 8px',
-            transition: 'color 0.2s ease',
-          }}
-        >
-          skip
-        </button>
       )}
     </div>
   );
