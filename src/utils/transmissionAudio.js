@@ -8,6 +8,7 @@ import introAudioUrl from '../assets/intro-audio/intro.mpeg';
 import webAudioUrl from '../assets/intro-audio/web-audio.mpeg';
 import glitchAudioUrl from '../assets/intro-audio/glitch.mp3';
 import clickAudioUrl from '../assets/intro-audio/click.mp3';
+import transitionAudioUrl from '../assets/intro-audio/transition.mp3';
 
 const SECTION_FREQS = {
   home: 142.04,
@@ -20,6 +21,7 @@ const INTRO_TARGET_VOLUME = 0.55;
 const WEB_TARGET_VOLUME = 0.45;
 const GLITCH_VOLUME = 0.5;
 const CLICK_VOLUME = 0.5;
+const TRANSITION_VOLUME = 0.55;
 
 class TransmissionAudio {
   constructor() {
@@ -32,8 +34,10 @@ class TransmissionAudio {
     this.webAudio = null;
     this.glitchAudio = null;
     this.clickAudio = null;
+    this.transitionAudio = null;
     this.lastGlitchAt = 0;
     this.lastClickAt = 0;
+    this.lastTransitionAt = 0;
     this.stage = 'intro'; // 'intro' | 'web'
     this.soundOn = false;
   }
@@ -165,7 +169,13 @@ class TransmissionAudio {
 
   startSilent() {
     this.soundOn = false;
-    [this.introAudio, this.webAudio, this.glitchAudio, this.clickAudio].forEach((audio) => {
+    [
+      this.introAudio,
+      this.webAudio,
+      this.glitchAudio,
+      this.clickAudio,
+      this.transitionAudio,
+    ].forEach((audio) => {
       if (!audio) return;
       this._clearFade(audio);
       audio.pause();
@@ -205,6 +215,16 @@ class TransmissionAudio {
 
   playClickSound() {
     this._playOneShot('clickAudio', 'lastClickAt', clickAudioUrl, CLICK_VOLUME, 60);
+  }
+
+  playTransitionSound() {
+    this._playOneShot(
+      'transitionAudio',
+      'lastTransitionAt',
+      transitionAudioUrl,
+      TRANSITION_VOLUME,
+      240
+    );
   }
 
   async toggleSound(sectionId = 'home') {
@@ -317,44 +337,8 @@ class TransmissionAudio {
     }
   }
 
-  playMorphWhoosh(intensity = 1) {
-    if (!this.soundOn || !this.ctx || this.ctx.state !== 'running') return;
-    const now = this.ctx.currentTime;
-
-    const src = this.ctx.createBufferSource();
-    src.buffer = this._createNoiseBuffer(1.8);
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.Q.value = 1.6;
-    filter.frequency.setValueAtTime(220, now);
-    filter.frequency.exponentialRampToValueAtTime(1600 * intensity, now + 0.55);
-    filter.frequency.exponentialRampToValueAtTime(280, now + 1.55);
-
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.16 * Math.min(intensity, 1.3), now + 0.38);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.65);
-
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.masterGain);
-    src.start(now);
-    src.stop(now + 1.7);
-
-    const shimmerOsc = this.ctx.createOscillator();
-    const shimmerGain = this.ctx.createGain();
-    shimmerOsc.type = 'sine';
-    shimmerOsc.frequency.setValueAtTime(440, now);
-    shimmerOsc.frequency.exponentialRampToValueAtTime(659.25, now + 0.9);
-    shimmerGain.gain.setValueAtTime(0.001, now);
-    shimmerGain.gain.linearRampToValueAtTime(0.038, now + 0.35);
-    shimmerGain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
-
-    shimmerOsc.connect(shimmerGain);
-    shimmerGain.connect(this.masterGain);
-    shimmerOsc.start(now);
-    shimmerOsc.stop(now + 1.4);
+  playMorphWhoosh() {
+    this.playTransitionSound();
   }
 
   playSignalBeep(freq = 1046.5, volume = 0.05) {

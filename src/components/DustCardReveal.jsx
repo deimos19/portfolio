@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fluidCurl, clamp01, easeOutQuart } from '../utils/dustEngine';
+import { transmissionAudio } from '../utils/transmissionAudio';
 
 const DARK_RGB = '224, 234, 255';
 const LIGHT_RGB = '14, 16, 22';
@@ -140,6 +141,8 @@ export default function DustCardReveal({ expanded, children }) {
   useLayoutEffect(() => {
     if (expanded === prevExpandedRef.current) return undefined;
     prevExpandedRef.current = expanded;
+
+    transmissionAudio.playTransitionSound();
 
     const prefersReducedMotion =
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
