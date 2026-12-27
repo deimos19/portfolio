@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { transmissionAudio } from '../utils/transmissionAudio';
 
 function rand(min, max) {
   return min + Math.random() * (max - min);
@@ -134,9 +135,14 @@ export default function GlitchImage({
     };
   }, [intervalMs, initialDelayMs, triggerGlitch, clearTimers]);
 
+  const handleMouseEnter = useCallback(() => {
+    triggerGlitch(true);
+    transmissionAudio.playGlitchSound();
+  }, [triggerGlitch]);
+
   return (
     <div
-      onMouseEnter={() => triggerGlitch(true)}
+      onMouseEnter={handleMouseEnter}
       onClick={() => triggerGlitch(true)}
       className={`relative overflow-hidden select-none ${className}`}
     >

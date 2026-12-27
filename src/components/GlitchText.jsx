@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { transmissionAudio } from '../utils/transmissionAudio';
 
 const GLITCH_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_/<>|';
 
@@ -74,10 +75,15 @@ export default function GlitchText({
     };
   }, [intervalMs, initialDelayMs, triggerGlitch]);
 
+  const handleMouseEnter = useCallback(() => {
+    triggerGlitch();
+    transmissionAudio.playGlitchSound();
+  }, [triggerGlitch]);
+
   return (
     <Tag
       className={`relative inline-block ${className}`}
-      onMouseEnter={triggerGlitch}
+      onMouseEnter={handleMouseEnter}
     >
       <span className={glitching ? 'glitch-base-active' : ''}>{text}</span>
 

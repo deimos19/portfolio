@@ -6,6 +6,7 @@
 
 import introAudioUrl from '../assets/intro-audio/intro.mpeg';
 import webAudioUrl from '../assets/intro-audio/web-audio.mpeg';
+import glitchAudioUrl from '../assets/intro-audio/glitch.mp3';
 
 const SECTION_FREQS = {
   home: 142.04,
@@ -16,6 +17,7 @@ const SECTION_FREQS = {
 
 const INTRO_TARGET_VOLUME = 0.55;
 const WEB_TARGET_VOLUME = 0.45;
+const GLITCH_VOLUME = 0.5;
 
 class TransmissionAudio {
   constructor() {
@@ -26,6 +28,8 @@ class TransmissionAudio {
     this.ambientNodes = [];
     this.introAudio = null;
     this.webAudio = null;
+    this.glitchAudio = null;
+    this.lastGlitchAt = 0;
     this.stage = 'intro'; // 'intro' | 'web'
     this.soundOn = false;
   }
@@ -157,7 +161,7 @@ class TransmissionAudio {
 
   startSilent() {
     this.soundOn = false;
-    [this.introAudio, this.webAudio].forEach((audio) => {
+    [this.introAudio, this.webAudio, this.glitchAudio].forEach((audio) => {
       if (!audio) return;
       this._clearFade(audio);
       audio.pause();
@@ -166,6 +170,29 @@ class TransmissionAudio {
       const now = this.ctx.currentTime;
       this.masterGain.gain.setTargetAtTime(0, now, 0.15);
     }
+  }
+
+  playGlitchSound() {
+    if (!this.soundOn || typeof Audio === 'undefined') return;
+    const now = performance.now();
+    if (now - this.lastGlitchAt < 140) return;
+    this.lastGlitchAt = now;
+
+    if (!this.glitchAudio) {
+      const audio = new Audio(glitchAudioUrl);
+      audio.preload = 'auto';
+      audio.volume = GLITCH_VOLUME;
+      this.glitchAudio = audio;
+    }
+
+    try {
+      this.glitchAudio.volume = GLITCH_VOLUME;
+      this.glitchAudio.currentTime = 0;
+    } catch {
+      // Ignore on browsers where seeking/volume is restricted before metadata load
+    }
+
+    this.glitchAudio.play().catch(() => {});
   }
 
   async toggleSound(sectionId = 'home') {
