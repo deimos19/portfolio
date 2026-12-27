@@ -304,6 +304,16 @@ function PortfolioShell() {
     handlePrev,
   ]);
 
+  useEffect(() => {
+    const onGlobalClick = () => {
+      transmissionAudio.playClickSound();
+    };
+    window.addEventListener('click', onGlobalClick, true);
+    return () => {
+      window.removeEventListener('click', onGlobalClick, true);
+    };
+  }, []);
+
   return (
     <div className="relative h-[100svh] min-h-[680px] w-full overflow-hidden bg-[#f3f3f5] text-[#0b0b0d] dark:bg-[#050507] dark:text-white transition-colors duration-300">
       {/* Cosmic Dust Transmission Splash Screen */}

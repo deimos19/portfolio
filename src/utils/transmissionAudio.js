@@ -7,6 +7,7 @@
 import introAudioUrl from '../assets/intro-audio/intro.mpeg';
 import webAudioUrl from '../assets/intro-audio/web-audio.mpeg';
 import glitchAudioUrl from '../assets/intro-audio/glitch.mp3';
+import clickAudioUrl from '../assets/intro-audio/click.mp3';
 
 const SECTION_FREQS = {
   home: 142.04,
@@ -18,6 +19,7 @@ const SECTION_FREQS = {
 const INTRO_TARGET_VOLUME = 0.55;
 const WEB_TARGET_VOLUME = 0.45;
 const GLITCH_VOLUME = 0.5;
+const CLICK_VOLUME = 0.5;
 
 class TransmissionAudio {
   constructor() {
@@ -29,7 +31,9 @@ class TransmissionAudio {
     this.introAudio = null;
     this.webAudio = null;
     this.glitchAudio = null;
+    this.clickAudio = null;
     this.lastGlitchAt = 0;
+    this.lastClickAt = 0;
     this.stage = 'intro'; // 'intro' | 'web'
     this.soundOn = false;
   }
@@ -161,7 +165,7 @@ class TransmissionAudio {
 
   startSilent() {
     this.soundOn = false;
-    [this.introAudio, this.webAudio, this.glitchAudio].forEach((audio) => {
+    [this.introAudio, this.webAudio, this.glitchAudio, this.clickAudio].forEach((audio) => {
       if (!audio) return;
       this._clearFade(audio);
       audio.pause();
@@ -172,27 +176,35 @@ class TransmissionAudio {
     }
   }
 
-  playGlitchSound() {
+  _playOneShot(propName, lastAtProp, url, volume, cooldownMs) {
     if (!this.soundOn || typeof Audio === 'undefined') return;
     const now = performance.now();
-    if (now - this.lastGlitchAt < 140) return;
-    this.lastGlitchAt = now;
+    if (now - this[lastAtProp] < cooldownMs) return;
+    this[lastAtProp] = now;
 
-    if (!this.glitchAudio) {
-      const audio = new Audio(glitchAudioUrl);
+    if (!this[propName]) {
+      const audio = new Audio(url);
       audio.preload = 'auto';
-      audio.volume = GLITCH_VOLUME;
-      this.glitchAudio = audio;
+      audio.volume = volume;
+      this[propName] = audio;
     }
 
     try {
-      this.glitchAudio.volume = GLITCH_VOLUME;
-      this.glitchAudio.currentTime = 0;
+      this[propName].volume = volume;
+      this[propName].currentTime = 0;
     } catch {
       // Ignore on browsers where seeking/volume is restricted before metadata load
     }
 
-    this.glitchAudio.play().catch(() => {});
+    this[propName].play().catch(() => {});
+  }
+
+  playGlitchSound() {
+    this._playOneShot('glitchAudio', 'lastGlitchAt', glitchAudioUrl, GLITCH_VOLUME, 140);
+  }
+
+  playClickSound() {
+    this._playOneShot('clickAudio', 'lastClickAt', clickAudioUrl, CLICK_VOLUME, 60);
   }
 
   async toggleSound(sectionId = 'home') {
