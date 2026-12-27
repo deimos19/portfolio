@@ -11,6 +11,8 @@ import DustStage from './components/DustStage';
 import SplashScreen from './components/SplashScreen';
 import OrbitalAlertModal from './components/OrbitalAlertModal';
 import LightModeWarning from './components/LightModeWarning';
+import GlitchImage from './components/GlitchImage';
+import dpImage from './assets/dp/dp.jpeg';
 import { transmissionAudio } from './utils/transmissionAudio';
 
 const NAV_SECTIONS = ['home', 'about', 'contact'];
@@ -435,8 +437,28 @@ function PortfolioShell() {
             </span>
           </div>
 
-          {/* Bottom-Right [ ← ] tune [ → ] control */}
-          <div className="ml-auto sm:ml-0 flex items-center gap-2.5 pointer-events-auto">
+          {/* Bottom-Right DP Portrait (About section only) + [ ← ] tune [ → ] control */}
+          <div className="relative ml-auto sm:ml-0 flex items-center gap-2.5 pointer-events-auto">
+            {activeSection === 'about' && (
+              <div
+                className={`absolute bottom-full right-0 mb-3.5 transition-all duration-500 ${
+                  transitionPhase === 'out' || transitionPhase === 'hold'
+                    ? 'opacity-0 translate-y-2 scale-95 pointer-events-none'
+                    : 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+                }`}
+              >
+                <div className="smoked-glass rounded-xl p-1 shadow-[0_14px_36px_rgba(0,0,0,0.45)]">
+                  <GlitchImage
+                    src={dpImage}
+                    alt="Deva portrait"
+                    intervalMs={3400}
+                    initialDelayMs={500}
+                    className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-lg"
+                  />
+                </div>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={handlePrev}
