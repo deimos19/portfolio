@@ -17,14 +17,15 @@ const SECTION_FREQS = {
 };
 
 const WEB_TARGET_VOLUME = 0.45;
-const GLITCH_VOLUME = 0.5;
-const CLICK_VOLUME = 0.5;
-const TRANSITION_VOLUME = 0.55;
+const GLITCH_VOLUME = 0.85;
+const CLICK_VOLUME = 0.65;
+const TRANSITION_VOLUME = 0.75;
 
 class TransmissionAudio {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
+    this.sfxGain = null;
     this.ambientGain = null;
     this.droneOsc = null;
     this.ambientNodes = [];
@@ -32,6 +33,9 @@ class TransmissionAudio {
     this.glitchAudio = null;
     this.clickAudio = null;
     this.transitionAudio = null;
+    this.sfxBuffers = {};
+    this.sfxLoading = {};
+    this.activeOneShots = new Set();
     this.lastGlitchAt = 0;
     this.lastClickAt = 0;
     this.lastTransitionAt = 0;
@@ -115,7 +119,31 @@ class TransmissionAudio {
     this.masterGain = this.ctx.createGain();
     this.masterGain.gain.value = 0;
     this.masterGain.connect(this.ctx.destination);
+    this.sfxGain = this.ctx.createGain();
+    this.sfxGain.gain.value = 0;
+    this.sfxGain.connect(this.ctx.destination);
     return true;
+  }
+
+  _loadSfxBuffer(key, url) {
+    if (!this.ctx || this.sfxBuffers[key] || this.sfxLoading[key]) return;
+    if (typeof fetch !== 'function') return;
+    this.sfxLoading[key] = fetch(url)
+      .then((res) => res.arrayBuffer())
+      .then((arr) => this.ctx.decodeAudioData(arr))
+      .then((decoded) => {
+        this.sfxBuffers[key] = decoded;
+      })
+      .catch(() => {})
+      .finally(() => {
+        delete this.sfxLoading[key];
+      });
+  }
+
+  _preloadSfx() {
+    this._loadSfxBuffer('glitch', glitchAudioUrl);
+    this._loadSfxBuffer('click', clickAudioUrl);
+    this._loadSfxBuffer('transition', transitionAudioUrl);
   }
 
   async startWithSound(sectionId = 'home') {
@@ -130,6 +158,11 @@ class TransmissionAudio {
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
       this.masterGain.gain.linearRampToValueAtTime(0.42, now + 0.8);
+      if (this.sfxGain) {
+        this.sfxGain.gain.cancelScheduledValues(now);
+        this.sfxGain.gain.setValueAtTime(1, now);
+      }
+      this._preloadSfx();
       this.playSignalBeep(880, 0.06);
     }
 
@@ -140,6 +173,14 @@ class TransmissionAudio {
 
   startSilent() {
     this.soundOn = false;
+    this.activeOneShots.forEach((src) => {
+      try {
+        src.stop();
+      } catch {
+        // Ignore already stopped sources
+      }
+    });
+    this.activeOneShots.clear();
     [
       this.webAudio,
       this.glitchAudio,
@@ -153,15 +194,37 @@ class TransmissionAudio {
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.setTargetAtTime(0, now, 0.15);
+      if (this.sfxGain) {
+        this.sfxGain.gain.setValueAtTime(0, now);
+      }
     }
   }
 
-  _playOneShot(propName, lastAtProp, url, volume, cooldownMs) {
-    if (!this.soundOn || typeof Audio === 'undefined') return;
+  _playOneShot(key, propName, lastAtProp, url, volume, cooldownMs) {
+    if (!this.soundOn) return;
     const now = performance.now();
     if (now - this[lastAtProp] < cooldownMs) return;
     this[lastAtProp] = now;
 
+    if (this.ctx && this.sfxGain && this.sfxBuffers[key]) {
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.sfxBuffers[key];
+      const gain = this.ctx.createGain();
+      gain.gain.value = volume;
+      src.connect(gain);
+      gain.connect(this.sfxGain);
+      this.activeOneShots.add(src);
+      src.onended = () => {
+        this.activeOneShots.delete(src);
+      };
+      src.start(0);
+      return;
+    }
+
+    if (typeof Audio === 'undefined') return;
     if (!this[propName]) {
       const audio = new Audio(url);
       audio.preload = 'auto';
@@ -180,15 +243,16 @@ class TransmissionAudio {
   }
 
   playGlitchSound() {
-    this._playOneShot('glitchAudio', 'lastGlitchAt', glitchAudioUrl, GLITCH_VOLUME, 140);
+    this._playOneShot('glitch', 'glitchAudio', 'lastGlitchAt', glitchAudioUrl, GLITCH_VOLUME, 140);
   }
 
   playClickSound() {
-    this._playOneShot('clickAudio', 'lastClickAt', clickAudioUrl, CLICK_VOLUME, 60);
+    this._playOneShot('click', 'clickAudio', 'lastClickAt', clickAudioUrl, CLICK_VOLUME, 60);
   }
 
   playTransitionSound() {
     this._playOneShot(
+      'transition',
       'transitionAudio',
       'lastTransitionAt',
       transitionAudioUrl,
