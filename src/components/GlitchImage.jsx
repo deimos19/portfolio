@@ -6,50 +6,49 @@ function rand(min, max) {
 }
 
 function buildCorruptFrame() {
-  const sliceCount = 5;
+  const sliceCount = 11;
+  const bandSpan = 96 / sliceCount;
   const slices = [];
+
   for (let i = 0; i < sliceCount; i += 1) {
-    const top = Math.round(rand(2, 82));
-    const height = Math.round(rand(5, 18));
-    const bottom = Math.max(0, 100 - (top + height));
-    const shiftX = Math.round(rand(-16, 16));
-    const shiftY = Math.round(rand(-3, 3));
-    const invert = Math.random() < 0.28;
+    const top = Math.max(1, Math.min(97, +(2 + i * bandSpan + rand(0, bandSpan * 0.72)).toFixed(2)));
+    const height = +rand(0.85, 2.2).toFixed(2);
+    const bottom = Math.max(0, +(100 - (top + height)).toFixed(2));
+    const shiftX = Math.round(rand(-11, 11)) || 5;
     slices.push({
       clipPath: `inset(${top}% 0 ${bottom}% 0)`,
-      transform: `translate(${shiftX}px, ${shiftY}px) scaleX(${rand(0.96, 1.07).toFixed(2)})`,
-      filter: invert
-        ? 'invert(1) contrast(1.8) brightness(1.15)'
-        : i % 2 === 0
-          ? 'contrast(2) brightness(1.28) drop-shadow(-3px 0 rgba(56,189,248,0.95))'
-          : 'contrast(1.85) brightness(1.1) drop-shadow(3px 0 rgba(251,113,133,0.9))',
+      transform: `translateX(${shiftX}px)`,
+      filter:
+        i % 3 === 0
+          ? 'contrast(1.45) drop-shadow(-1.5px 0 rgba(56,189,248,0.85))'
+          : i % 3 === 1
+            ? 'contrast(1.4) drop-shadow(1.5px 0 rgba(251,113,133,0.8))'
+            : 'contrast(1.35) brightness(1.1)',
     });
   }
 
-  const bars = Array.from({ length: 3 }, () => ({
-    top: `${Math.round(rand(5, 92))}%`,
-    height: `${Math.round(rand(2, 7))}px`,
-    left: `${Math.round(rand(0, 35))}%`,
-    width: `${Math.round(rand(35, 95))}%`,
-    opacity: rand(0.45, 0.92),
-  }));
+  const bars = Array.from({ length: 7 }, (_, i) => {
+    const band = 94 / 7;
+    return {
+      top: `${Math.round(3 + i * band + rand(0, band * 0.75))}%`,
+      height: '1px',
+      left: `${Math.round(rand(2, 68))}%`,
+      width: `${Math.round(rand(12, 42))}%`,
+      opacity: rand(0.45, 0.85),
+    };
+  });
 
   return {
-    baseTransform: `translate(${Math.round(rand(-5, 5))}px, ${Math.round(rand(-4, 4))}px) skewX(${rand(-8, 8).toFixed(1)}deg) scale(${rand(1.02, 1.08).toFixed(2)})`,
-    baseFilter:
-      Math.random() < 0.22
-        ? 'invert(0.92) contrast(1.9) brightness(1.1)'
-        : `contrast(${rand(1.35, 2.0).toFixed(2)}) brightness(${rand(0.82, 1.25).toFixed(2)})`,
-    cyanTransform: `translate(${Math.round(rand(-11, -5))}px, ${Math.round(rand(-2, 2))}px)`,
-    redTransform: `translate(${Math.round(rand(5, 11))}px, ${Math.round(rand(-2, 2))}px)`,
+    baseTransform: `translate(${rand(-1.2, 1.2).toFixed(1)}px, 0)`,
+    baseFilter: 'contrast(1.08)',
     slices,
     bars,
   };
 }
 
 /**
- * Renders a portrait image with intense multi-frame shear slices,
- * RGB chromatic split, negative inversion flashes, and static tear bars.
+ * Renders a portrait image with fine, razor-thin horizontal glitch lines
+ * distributed across the entire frame, plus subtle scanlines.
  */
 export default function GlitchImage({
   src,
@@ -135,15 +134,15 @@ export default function GlitchImage({
     };
   }, [intervalMs, initialDelayMs, triggerGlitch, clearTimers]);
 
-  const handleMouseEnter = useCallback(() => {
+  const handleInteract = useCallback(() => {
     triggerGlitch(true);
     transmissionAudio.playGlitchSound();
   }, [triggerGlitch]);
 
   return (
     <div
-      onMouseEnter={handleMouseEnter}
-      onClick={() => triggerGlitch(true)}
+      onMouseEnter={handleInteract}
+      onClick={handleInteract}
       className={`relative overflow-hidden select-none ${className}`}
     >
       {/* Base portrait */}
@@ -164,33 +163,7 @@ export default function GlitchImage({
 
       {corruptFrame && (
         <>
-          {/* Cyan chromatic ghost channel */}
-          <img
-            src={src}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            style={{
-              transform: corruptFrame.cyanTransform,
-              filter: 'contrast(1.6) drop-shadow(-3px 0 #38bdf8)',
-            }}
-            className="dp-glitch-slice opacity-55 mix-blend-screen"
-          />
-
-          {/* Crimson chromatic ghost channel */}
-          <img
-            src={src}
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            style={{
-              transform: corruptFrame.redTransform,
-              filter: 'contrast(1.6) drop-shadow(3px 0 #fb7185)',
-            }}
-            className="dp-glitch-slice opacity-55 mix-blend-screen"
-          />
-
-          {/* Hard horizontal displaced & inverted shear slices */}
+          {/* Razor-thin horizontal glitch slices across the full image */}
           {corruptFrame.slices.map((slice, idx) => (
             <img
               key={idx}
@@ -207,7 +180,7 @@ export default function GlitchImage({
             />
           ))}
 
-          {/* Digital signal tear / white noise static bars */}
+          {/* Fine 1px horizontal signal hairlines across the portrait */}
           {corruptFrame.bars.map((bar, idx) => (
             <div
               key={idx}
@@ -222,9 +195,6 @@ export default function GlitchImage({
               className="pointer-events-none absolute bg-[#e0eaff] mix-blend-difference"
             />
           ))}
-
-          {/* High-frequency noise flicker overlay */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 dp-glitch-noise" />
         </>
       )}
 
