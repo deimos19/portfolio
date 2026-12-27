@@ -1,10 +1,9 @@
 // ============================================================
 // TRANSMISSION AUDIO CONTROLLER
-// Intro music track (intro.mpeg) for splash only, then
-// website ambient track (web-audio.mpeg) + Web Audio UI SFX
+// Website ambient track (web-audio.mpeg) from splash onward +
+// click, glitch, and transition SFX (only when sound is active)
 // ============================================================
 
-import introAudioUrl from '../assets/intro-audio/intro.mpeg';
 import webAudioUrl from '../assets/intro-audio/web-audio.mpeg';
 import glitchAudioUrl from '../assets/intro-audio/glitch.mp3';
 import clickAudioUrl from '../assets/intro-audio/click.mp3';
@@ -17,7 +16,6 @@ const SECTION_FREQS = {
   contact: 172.05,
 };
 
-const INTRO_TARGET_VOLUME = 0.55;
 const WEB_TARGET_VOLUME = 0.45;
 const GLITCH_VOLUME = 0.5;
 const CLICK_VOLUME = 0.5;
@@ -30,7 +28,6 @@ class TransmissionAudio {
     this.ambientGain = null;
     this.droneOsc = null;
     this.ambientNodes = [];
-    this.introAudio = null;
     this.webAudio = null;
     this.glitchAudio = null;
     this.clickAudio = null;
@@ -38,7 +35,6 @@ class TransmissionAudio {
     this.lastGlitchAt = 0;
     this.lastClickAt = 0;
     this.lastTransitionAt = 0;
-    this.stage = 'intro'; // 'intro' | 'web'
     this.soundOn = false;
   }
 
@@ -100,7 +96,7 @@ class TransmissionAudio {
     audio
       .play()
       .then(() => {
-        if (!this.soundOn || (propName === 'introAudio' && this.stage !== 'intro')) {
+        if (!this.soundOn) {
           audio.pause();
           return;
         }
@@ -137,40 +133,14 @@ class TransmissionAudio {
       this.playSignalBeep(880, 0.06);
     }
 
-    if (this.stage === 'web') {
-      this._playTrack('webAudio', webAudioUrl, WEB_TARGET_VOLUME, sectionId, 650);
-    } else {
-      this._playTrack('introAudio', introAudioUrl, INTRO_TARGET_VOLUME, sectionId, 550);
-    }
+    this._playTrack('webAudio', webAudioUrl, WEB_TARGET_VOLUME, sectionId, 650);
 
     return true;
-  }
-
-  transitionToWebAudio(sectionId = 'home') {
-    if (this.stage === 'web') return;
-    this.stage = 'web';
-
-    if (this.introAudio) {
-      const intro = this.introAudio;
-      this._fadeAudio(intro, 0, 750, () => {
-        intro.pause();
-        try {
-          intro.currentTime = 0;
-        } catch {
-          // Ignore seek errors on unloaded media
-        }
-      });
-    }
-
-    if (this.soundOn) {
-      this._playTrack('webAudio', webAudioUrl, WEB_TARGET_VOLUME, sectionId, 900);
-    }
   }
 
   startSilent() {
     this.soundOn = false;
     [
-      this.introAudio,
       this.webAudio,
       this.glitchAudio,
       this.clickAudio,
