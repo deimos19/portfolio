@@ -451,8 +451,8 @@ function PortfolioShell() {
                   <GlitchImage
                     src={dpImage}
                     alt="Deva portrait"
-                    intervalMs={3400}
-                    initialDelayMs={500}
+                    intervalMs={2300}
+                    initialDelayMs={380}
                     className="w-20 h-20 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-lg"
                   />
                 </div>
